@@ -329,7 +329,7 @@
         initializeAutofill();
         bindEvents();
         updateAutomaticFields();
-        showMessage("系統已就緒，請填寫資料並選擇照片。", "success");
+        showMessage("系統已就緒，請填寫資料並選擇照片。", "success", true);
         loadReports(false);
       } catch (error) {
         console.error(error);
@@ -433,7 +433,7 @@
       const next = description.value ? description.value + "\n" + item : item;
 
       if (description.maxLength > 0 && next.length > description.maxLength) {
-        showMessage("回報內容已達字數上限，無法再加入此項目。", "error");
+        showMessage("回報內容已達字數上限，無法再加入此項目。", "error", true);
         return false;
       }
 
@@ -519,7 +519,7 @@
 
           if (description.maxLength > 0 && next.length > description.maxLength) {
             checkbox.checked = false;
-            showMessage("回報內容已達字數上限，無法加入未完成項目。", "error");
+            showMessage("回報內容已達字數上限，無法加入未完成項目。", "error", true);
           } else {
             autoUnfinishedText = newText;
             lines.unshift(newText);
@@ -661,7 +661,7 @@
       if (!file.type || !file.type.startsWith("image/")) {
         input.value = "";
         setPhotoStatus(prefix, "檔案格式不正確", true);
-        showMessage("請選擇 JPG、PNG 或手機照片。", "error");
+        showMessage("請選擇 JPG、PNG 或手機照片。", "error", true);
         return;
       }
 
@@ -670,7 +670,7 @@
       editor.loaded = false;
       editor.canvas.classList.add("hidden");
       setPhotoStatus(prefix, "正在讀取照片：" + file.name, false);
-      showMessage("正在讀取照片，請稍候……", "info");
+      showMessage("正在讀取照片，請稍候……", "info", true);
 
       const imageUrl = URL.createObjectURL(file);
       const image = new Image();
@@ -704,15 +704,15 @@
 
           editor.canvas.classList.remove("hidden");
           renderEditor(prefix);
-          setPhotoStatus(prefix, "照片已載入：" + file.name + "（" + width + " × " + height + "）", false);
-          showMessage("照片已載入，可按「新增框選」標示缺失範圍。", "success");
+          setPhotoStatus(prefix, "照片已載入：" + file.name + "（" + width + " × " + height + "）。可按「新增框選」標示缺失範圍。", false);
+          showMessage("照片已載入，可按「新增框選」標示缺失範圍。", "success", true);
         } catch (error) {
           console.error(error);
           input.value = "";
           editor.loaded = false;
           editor.canvas.classList.add("hidden");
-          setPhotoStatus(prefix, "照片處理失敗", true);
-          showMessage("照片處理失敗：" + getErrorMessage(error), "error");
+          setPhotoStatus(prefix, "照片處理失敗：" + getErrorMessage(error), true);
+          showMessage("照片處理失敗：" + getErrorMessage(error), "error", true);
         } finally {
           URL.revokeObjectURL(imageUrl);
         }
@@ -725,7 +725,7 @@
         editor.loaded = false;
         editor.canvas.classList.add("hidden");
         setPhotoStatus(prefix, "瀏覽器無法讀取此照片", true);
-        showMessage("瀏覽器無法開啟照片。請改用 JPG、PNG，或先截圖後再上傳。", "error");
+        showMessage("瀏覽器無法開啟照片。請改用 JPG、PNG，或先截圖後再上傳。", "error", true);
       };
 
       image.src = imageUrl;
@@ -917,7 +917,8 @@
 
       if (type === "create") {
         editor.tool = "";
-        showMessage("已加入框選。拖曳框內可移動，拖曳四角可調整大小。", "success");
+        setPhotoStatus(prefix, "已加入框選。拖曳框內可移動，拖曳四角可調整大小。", false);
+        showMessage("已加入框選。拖曳框內可移動，拖曳四角可調整大小。", "success", true);
       }
 
       editor.drag = null;
@@ -927,28 +928,33 @@
     function addFrame(prefix) {
       const editor = editors[prefix];
       if (!editor.loaded) {
-        showMessage("請先拍照或選擇照片。", "error");
+        setPhotoStatus(prefix, "請先拍照或選擇照片。", true);
+        showMessage("請先拍照或選擇照片。", "error", true);
         return;
       }
       editor.tool = "draw";
-      showMessage("請在照片上拖曳畫框；單點一下會產生預設框。", "info");
+      setPhotoStatus(prefix, "請在照片上拖曳畫框；單點一下會產生預設框。", false);
+      showMessage("請在照片上拖曳畫框；單點一下會產生預設框。", "info", true);
     }
 
     function deleteSelectedFrame(prefix) {
       const editor = editors[prefix];
       if (!editor.loaded) {
-        showMessage("請先拍照或選擇照片。", "error");
+        setPhotoStatus(prefix, "請先拍照或選擇照片。", true);
+        showMessage("請先拍照或選擇照片。", "error", true);
         return;
       }
       if (editor.selected < 0 || !editor.shapes[editor.selected]) {
-        showMessage("請先點選要刪除的框。", "info");
+        setPhotoStatus(prefix, "請先點選要刪除的框。", false);
+        showMessage("請先點選要刪除的框。", "info", true);
         return;
       }
       saveHistory(prefix);
       editor.shapes.splice(editor.selected, 1);
       editor.selected = -1;
       renderEditor(prefix);
-      showMessage("已刪除選取的框。", "success");
+      setPhotoStatus(prefix, "已刪除選取的框。", false);
+      showMessage("已刪除選取的框。", "success", true);
     }
 
     function saveHistory(prefix) {
@@ -960,7 +966,8 @@
     function undoPhoto(prefix) {
       const editor = editors[prefix];
       if (!editor.history.length) {
-        showMessage("沒有可以復原的操作。", "info");
+        setPhotoStatus(prefix, "沒有可以復原的操作。", false);
+        showMessage("沒有可以復原的操作。", "info", true);
         return;
       }
       const state = JSON.parse(editor.history.pop());
@@ -969,7 +976,8 @@
       editor.tool = "";
       editor.drag = null;
       renderEditor(prefix);
-      showMessage("已復原上一個操作。", "success");
+      setPhotoStatus(prefix, "已復原上一個操作。", false);
+      showMessage("已復原上一個操作。", "success", true);
     }
 
     function clearPhoto(prefix) {
@@ -1752,13 +1760,14 @@
       if (page) page.classList.remove("hidden");
     }
 
-    function showMessage(text, type) {
+    // noScroll 為 true 時，不會自動捲到頁面最上方（照片編輯用）
+    function showMessage(text, type, noScroll) {
       const element = document.getElementById("message");
       element.textContent = text || "";
       element.className = "message " + (type || "info");
       element.classList.remove("hidden");
 
-      if (type === "success" || type === "error") {
+      if (!noScroll && (type === "success" || type === "error")) {
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
     }

@@ -125,6 +125,9 @@
           <div>
             <label for="location">現場位置 *</label>
             <input id="location" maxlength="150" placeholder="例如：A14-01(A棟14樓01戶)" required>
+            <label class="checkbox-label" for="keepLocation">
+              <input id="keepLocation" type="checkbox">帶入上一筆位置
+            </label>
           </div>
           <div>
             <label for="owner">改善負責人（依類型自動帶入）</label>
@@ -274,7 +277,7 @@
         <button type="button" class="secondary" onclick="loadReports()">重新整理</button>
         <button id="downloadAllPdfsButton" type="button" onclick="downloadAllImprovementPdfs()">一鍵產生並下載 PDF</button>
       </div>
-      
+
       <div id="downloadLinks" class="download-box hidden" aria-live="polite"></div>
       <div id="reportList">讀取中……</div>
     </section>
@@ -323,6 +326,7 @@
         initializeEditors();
         initializeCommonItems();
         restoreReporterName();
+        initializeAutofill();
         bindEvents();
         updateAutomaticFields();
         showMessage("系統已就緒，請填寫資料並選擇照片。", "success");
@@ -345,6 +349,8 @@
           document.getElementById("category").value = CONFIG.DEFAULT_CATEGORY;
           resetCommonItems();
           updateAutomaticFields();
+          restoreReporterName();
+          restoreAutofill();
         }, 0);
       });
 
@@ -522,6 +528,50 @@
       }
 
       description.value = lines.join("\n");
+    }
+
+    /* 自動帶入：專案名稱（自動）、現場位置（勾選） */
+    const LAST_PROJECT_KEY = "yawanLastProject";
+    const LAST_LOCATION_KEY = "yawanLastLocation";
+    const KEEP_LOCATION_KEY = "yawanKeepLocation";
+
+    // 送出成功後呼叫，記住這一筆的專案與位置
+    function saveLastReportFields() {
+      localStorage.setItem(LAST_PROJECT_KEY, getValue("project"));
+      localStorage.setItem(LAST_LOCATION_KEY, getValue("location"));
+    }
+
+    // 套用自動帶入：專案一律帶入；位置依勾選狀態帶入
+    function restoreAutofill() {
+      document.getElementById("project").value =
+        localStorage.getItem(LAST_PROJECT_KEY) || CONFIG.DEFAULT_PROJECT;
+
+      const keepBox = document.getElementById("keepLocation");
+      const lastLocation = localStorage.getItem(LAST_LOCATION_KEY) || "";
+      keepBox.checked = localStorage.getItem(KEEP_LOCATION_KEY) === "1";
+
+      if (keepBox.checked && lastLocation) {
+        document.getElementById("location").value = lastLocation;
+      }
+    }
+
+    function initializeAutofill() {
+      document.getElementById("keepLocation").addEventListener("change", function (event) {
+        const box = event.target;
+        const lastLocation = localStorage.getItem(LAST_LOCATION_KEY) || "";
+
+        if (box.checked) {
+          if (!lastLocation) {
+            box.checked = false;
+            showMessage("這個裝置尚無上一筆位置，送出第一筆回報後即可使用。", "info");
+            return;
+          }
+          document.getElementById("location").value = lastLocation;
+        }
+        localStorage.setItem(KEEP_LOCATION_KEY, box.checked ? "1" : "0");
+      });
+
+      restoreAutofill();
     }
 
     /* 自動欄位與姓名 */
@@ -1019,9 +1069,9 @@
         });
 
         const formNumber = result.formNumber || result.reportId || "未取得編號";
+        saveLastReportFields();
         document.getElementById("reportForm").reset();
-        document.getElementById("reporterName").value = reporterName;
-        document.getElementById("project").value = CONFIG.DEFAULT_PROJECT;
+        // reset 事件會自動還原姓名、專案、位置
         clearPhoto("before");
 
         const refreshed = await loadReports(false);
